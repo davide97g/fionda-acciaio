@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#070a18" />
+    <title>Fionda d'Acciaio</title>
+    <meta name="description" content="Mecha contro kaiju: tira mini-mecha con la fionda d'acciaio e fai crollare le fortezze dei kaiju sulla costa in tempesta." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@600;700&family=Lilita+One&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --ink: #070a18;
+        --ink2: #10152c;
+        --steel: #c9d3e6;
+        --cyan: #3ff0ff;
+        --pink: #ff3d9a;
+        --sun: #ffd23a;
+        --red: #ff4d3a;
+        --pad-w: 0px;
+        --pad-h: 0px;
+        --sl: env(safe-area-inset-left);
+        --sr: env(safe-area-inset-right);
+        --st: env(safe-area-inset-top);
+        --sb: env(safe-area-inset-bottom);
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: var(--steel);
+        font-family: "Chakra Petch", system-ui, sans-serif; touch-action: none; -webkit-user-select: none; user-select: none;
+        -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+      }
+      /* telefono: comandi in una barra a destra (orizzontale) o sotto (verticale), mai sopra il campo */
+      body.has-pad.playing { --pad-w: calc(104px + var(--sr)); }
+      @media (orientation: portrait) { body.has-pad.playing { --pad-w: 0px; --pad-h: calc(96px + var(--sb)); } }
+      canvas { position: fixed; left: 0; top: 0; width: calc(100% - var(--pad-w)); height: calc(100% - var(--pad-h)); display: block; }
+      [hidden] { display: none !important; }
+      .stage { position: fixed; left: 0; top: 0; right: var(--pad-w); bottom: var(--pad-h); pointer-events: none; }
+      .disp { font-family: "Bungee", "Lilita One", sans-serif; font-weight: 400; letter-spacing: 0.02em; }
+
+      /* HUD */
+      #hud { position: absolute; inset: 0; pointer-events: none; padding: max(10px, var(--st)) max(12px, var(--sr)) 10px max(12px, var(--sl)); }
+      body.has-pad #hud { padding-right: 12px; }
+      .hud-l { position: absolute; left: max(12px, var(--sl)); top: max(10px, var(--st)); display: grid; gap: 2px; }
+      #lvl-name { font-size: 13px; color: var(--cyan); text-shadow: 0 0 10px rgba(63, 240, 255, 0.6); text-transform: uppercase; letter-spacing: 0.08em; }
+      #score { font-size: clamp(22px, 4.2vmin, 34px); color: #fff; line-height: 1; text-shadow: 0 3px 0 var(--ink), 0 0 18px rgba(255, 61, 154, 0.5); }
+      #best { font-size: 12px; opacity: 0.75; }
+      .hud-r { position: absolute; right: 12px; top: max(10px, var(--st)); display: flex; gap: 8px; pointer-events: auto; }
+      body:not(.has-pad) .hud-r { right: max(12px, var(--sr)); }
+      .ico {
+        width: 38px; height: 38px; padding: 0; display: grid; place-items: center; cursor: pointer;
+        background: rgba(10, 14, 32, 0.72); border: 2px solid rgba(201, 211, 230, 0.35); color: #fff;
+        clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+        touch-action: manipulation;
+      }
+      .ico svg { width: 18px; height: 18px; fill: currentColor; }
+      .ico:active { background: rgba(63, 240, 255, 0.25); }
+      #mute { width: 32px; height: 32px; }
+      #mute svg { width: 15px; height: 15px; }
+      #boss { position: absolute; left: 50%; top: max(12px, var(--st)); translate: -50% 0; width: min(46vw, 340px); text-align: center; }
+      #boss b { display: block; font-size: 13px; color: var(--pink); text-shadow: 0 0 12px rgba(255, 61, 154, 0.8); letter-spacing: 0.06em; }
+      #boss .bar { height: 10px; margin-top: 4px; background: rgba(7, 10, 24, 0.8); border: 2px solid rgba(255, 255, 255, 0.4); }
+      #boss .bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--pink), var(--sun)); box-shadow: 0 0 12px var(--pink); transition: width 0.25s; }
+      #hint {
+        position: absolute; left: 50%; bottom: 16px; translate: -50% 0; font-size: 14px; color: #fff; white-space: nowrap;
+        background: rgba(7, 10, 24, 0.7); padding: 6px 14px; border-left: 3px solid var(--cyan); transition: opacity 0.3s;
+      }
+      #hint.off { opacity: 0; }
+      #toast { position: absolute; left: 0; right: 0; top: 34%; text-align: center; pointer-events: none; }
+      #toast span {
+        display: inline-block; font-size: clamp(30px, 8vmin, 72px); color: var(--sun); transform: rotate(-4deg);
+        text-shadow: 0 4px 0 var(--ink), 0 0 30px rgba(255, 210, 58, 0.7); animation: stamp 1.6s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+      }
+      @keyframes stamp { 0% { opacity: 0; scale: 2.6; } 14% { opacity: 1; scale: 0.92; } 24% { scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; translate: 0 -24px; } }
+
+      /* barra comandi telefono */
+      #pad {
+        position: fixed; right: 0; top: 0; bottom: 0; width: var(--pad-w); padding: max(12px, var(--st)) max(10px, var(--sr)) max(12px, var(--sb)) 10px;
+        background: linear-gradient(180deg, #121935, #070a18); border-left: 3px solid var(--cyan);
+        box-shadow: inset 6px 0 18px rgba(63, 240, 255, 0.12); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; z-index: 4;
+      }
+      @media (orientation: portrait) {
+        #pad { top: auto; left: 0; width: auto; height: var(--pad-h); flex-direction: row; border-left: 0; border-top: 3px solid var(--cyan); padding: 10px max(14px, var(--sr)) max(10px, var(--sb)) max(14px, var(--sl)); }
+      }
+      #abil {
+        width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--steel); padding: 0; position: relative; cursor: pointer;
+        background: radial-gradient(circle at 50% 40%, #2a3358, #0c1022); color: #fff; display: grid; place-items: center; touch-action: none;
+        box-shadow: 0 0 0 4px rgba(7, 10, 24, 0.9), 0 6px 0 #000; opacity: 0.45; transition: opacity 0.15s, box-shadow 0.15s, scale 0.1s;
+      }
+      #abil img { width: 60%; height: auto; pointer-events: none; }
+      #abil span { position: absolute; bottom: -20px; left: 50%; translate: -50% 0; font-size: 11px; white-space: nowrap; color: var(--steel); letter-spacing: 0.04em; }
+      #abil.on { opacity: 1; border-color: var(--cyan); box-shadow: 0 0 0 4px rgba(7, 10, 24, 0.9), 0 0 24px var(--cyan), 0 6px 0 #000; animation: throb 0.6s ease-in-out infinite alternate; }
+      #abil.on span { color: var(--cyan); }
+      #abil:active { scale: 0.94; }
+      @keyframes throb { to { box-shadow: 0 0 0 4px rgba(7, 10, 24, 0.9), 0 0 40px var(--cyan), 0 6px 0 #000; } }
+      #pad p { margin: 18px 0 0; font-size: 10px; text-align: center; opacity: 0.65; line-height: 1.25; }
+      @media (orientation: portrait) { #pad p { margin: 0; max-width: 160px; text-align: left; } #abil span { display: none; } #abil { width: 70px; height: 70px; } }
+
+      /* schermate */
+      .screen {
+        position: fixed; left: 0; top: 0; right: var(--pad-w); bottom: var(--pad-h); display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 12px; padding: max(14px, var(--st)) max(16px, var(--sr)) max(14px, var(--sb)) max(16px, var(--sl)); z-index: 6; text-align: center; overflow-y: auto;
+        background: radial-gradient(ellipse at 50% 45%, rgba(7, 10, 24, 0.35), rgba(7, 10, 24, 0.82));
+      }
+      body.has-pad .screen { right: 0; bottom: 0; }
+      .logo { margin: 0; line-height: 0.88; font-size: clamp(40px, 10.5vmin, 104px); color: #fff; transform: skewX(-8deg); }
+      .logo span { display: block; }
+      .logo .a { font-size: 0.55em; color: var(--cyan); text-shadow: 0 0 22px rgba(63, 240, 255, 0.8), 0 4px 0 var(--ink); letter-spacing: 0.12em; }
+      .logo .b { background: linear-gradient(180deg, #ffffff 0%, #c9d3e6 45%, #6b7590 52%, #e9eef8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 #000) drop-shadow(0 0 26px rgba(255, 61, 154, 0.55)); }
+      .sub { margin: 4px 0 0; font-size: clamp(12px, 2.2vmin, 16px); letter-spacing: 0.32em; color: var(--pink); text-shadow: 0 0 14px rgba(255, 61, 154, 0.8); }
+      .btn {
+        font: 400 clamp(16px, 2.6vmin, 22px) / 1 "Bungee", sans-serif; letter-spacing: 0.04em; cursor: pointer; color: var(--ink); background: var(--sun);
+        border: 0; padding: 14px 26px; min-height: 48px; touch-action: manipulation; position: relative;
+        clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+        box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.25); transition: transform 0.08s, filter 0.1s;
+      }
+      .btn:active { transform: translateY(2px) scale(0.98); }
+      .btn:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+      @media (hover: hover) { .btn:hover { filter: brightness(1.12); } }
+      .btn.alt { background: var(--steel); }
+      .btn.ghost { background: rgba(201, 211, 230, 0.14); color: #fff; box-shadow: inset 0 0 0 2px rgba(201, 211, 230, 0.4); }
+      .btn.hot { background: linear-gradient(90deg, var(--sun), #ffb02e); }
+      .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+      .nick { display: flex; gap: 8px; width: min(400px, 92vw); }
+      .nick input {
+        flex: 1; min-width: 0; font: 700 16px "Chakra Petch", sans-serif; padding: 10px 12px; color: #fff; text-align: center;
+        background: rgba(7, 10, 24, 0.8); border: 2px solid rgba(63, 240, 255, 0.5); -webkit-user-select: text; user-select: text;
+        clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+      }
+      .nick input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 14px rgba(63, 240, 255, 0.4); }
+      .small { font-size: 12px; opacity: 0.75; margin: 0; }
+      .panel {
+        background: rgba(10, 14, 32, 0.88); border: 2px solid rgba(201, 211, 230, 0.22); padding: 12px 16px; position: relative;
+        clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+      }
+      .panel h3 { margin: 0 0 6px; font: 400 13px "Bungee", sans-serif; color: var(--cyan); letter-spacing: 0.08em; }
+      .board { list-style: none; margin: 0; padding: 0; font-size: 14px; min-width: 220px; text-align: left; }
+      .board li { display: grid; grid-template-columns: 2.2em 1fr auto; gap: 8px; padding: 2px 0; }
+      .board li span { opacity: 0.55; }
+      .board li em { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .board li.me { color: var(--sun); }
+      .board li.empty { display: block; opacity: 0.6; font-size: 12px; text-align: center; }
+      #title { justify-content: space-between; background: linear-gradient(180deg, rgba(7, 10, 24, 0.55), rgba(7, 10, 24, 0.1) 40%, rgba(7, 10, 24, 0.75)); }
+      #title .top { margin-top: clamp(4px, 4vh, 40px); }
+      #title .bottom { display: grid; gap: 10px; justify-items: center; }
+      #title-board { position: absolute; left: max(16px, var(--sl)); bottom: max(16px, var(--sb)); }
+      @media (max-width: 900px), (max-height: 560px) { #title-board { display: none; } }
+      .day { position: absolute; right: max(16px, var(--sr)); bottom: max(14px, var(--sb)); font-size: 11px; opacity: 0.6; text-align: right; }
+
+      /* livelli */
+      #levels h2, .h2 { margin: 0; font: 400 clamp(22px, 5vmin, 40px) "Bungee", sans-serif; color: #fff; text-shadow: 0 0 20px rgba(63, 240, 255, 0.5); }
+      .tabs { display: flex; gap: 6px; }
+      .tabs button { font: 400 13px "Bungee", sans-serif; padding: 9px 14px; border: 0; cursor: pointer; background: rgba(201, 211, 230, 0.12); color: var(--steel); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+      .tabs button.on { background: var(--cyan); color: var(--ink); }
+      .tabs button:disabled { opacity: 0.4; }
+      #grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; width: min(640px, 94vw); }
+      @media (max-height: 460px) { #grid { gap: 7px; width: min(560px, 76vw); } }
+      .lv {
+        aspect-ratio: 1.2; border: 0; cursor: pointer; padding: 4px; display: grid; place-items: center; align-content: center; gap: 2px; color: #fff; position: relative;
+        background: linear-gradient(160deg, #1d2750, #0d1124); box-shadow: inset 0 0 0 2px rgba(63, 240, 255, 0.35);
+        clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); touch-action: manipulation;
+      }
+      .lv b { font: 400 clamp(18px, 4vmin, 28px) "Bungee", sans-serif; line-height: 1; }
+      .lv .st { font-size: 13px; letter-spacing: 1px; color: rgba(255, 255, 255, 0.25); }
+      .lv .st i { font-style: normal; }
+      .lv .st i.on { color: var(--sun); text-shadow: 0 0 8px rgba(255, 210, 58, 0.8); }
+      .lv.boss { background: linear-gradient(160deg, #50193f, #170a1d); box-shadow: inset 0 0 0 2px rgba(255, 61, 154, 0.6); }
+      .lv.lock { opacity: 0.38; cursor: default; }
+      .lv small { font-size: 9px; opacity: 0.7; }
+      #total { font-size: 14px; }
+
+      /* scheda mecha */
+      #card .panel { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; text-align: left; width: min(520px, 92vw); }
+      #card img { width: clamp(90px, 22vmin, 150px); filter: drop-shadow(0 0 20px rgba(63, 240, 255, 0.5)); animation: hover 1.6s ease-in-out infinite alternate; }
+      @keyframes hover { to { transform: translateY(-8px) rotate(-4deg); } }
+      #card .nm { font: 400 26px "Bungee", sans-serif; color: #fff; }
+      #card .ab { color: var(--cyan); font-size: 15px; margin: 2px 0 6px; }
+      #card .ds { font-size: 15px; line-height: 1.3; margin: 0; }
+      .kicker { font: 400 12px "Bungee", sans-serif; color: var(--pink); letter-spacing: 0.2em; }
+
+      /* fine livello */
+      .stars { display: flex; gap: 10px; justify-content: center; }
+      .stars i { font-style: normal; font-size: clamp(44px, 11vmin, 78px); line-height: 1; color: rgba(255, 255, 255, 0.15); transform: scale(0.6); transition: transform 0.35s cubic-bezier(0.2, 1.8, 0.4, 1), color 0.2s; }
+      .stars i:nth-child(2) { translate: 0 -12px; }
+      .stars i.on { color: var(--sun); transform: scale(1); text-shadow: 0 0 26px rgba(255, 210, 58, 0.9), 0 4px 0 #6b4a00; }
+      #win-score { font: 400 clamp(30px, 7vmin, 52px) "Bungee", sans-serif; color: #fff; line-height: 1; }
+      #win-rec { font-size: 14px; color: var(--sun); min-height: 1.2em; }
+      #win-bonus { font-size: 13px; opacity: 0.8; min-height: 1.1em; }
+      #lose .h2 { color: var(--red); text-shadow: 0 0 22px rgba(255, 77, 58, 0.6); }
+      .result { display: grid; gap: 6px; justify-items: center; }
+      .side { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
+      @media (max-height: 460px) {
+        .screen { gap: 7px; }
+        .logo { font-size: 38px; }
+        .btn { padding: 11px 18px; min-height: 42px; font-size: 15px; }
+        #win-board-p { display: none; }
+      }
+
+      #rotate { z-index: 20; background: var(--ink); }
+      #rotate svg { width: 90px; height: 90px; fill: none; stroke: var(--cyan); stroke-width: 3; animation: turn 2s ease-in-out infinite; }
+      @keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+      #loading { z-index: 30; background: var(--ink); font: 400 18px "Bungee", sans-serif; color: var(--cyan); }
+      @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+    </style>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div class="stage">
+      <div id="hud" hidden>
+        <div class="hud-l">
+          <div id="lvl-name">1-1</div>
+          <div id="score" class="disp">0</div>
+          <div id="best">&nbsp;</div>
+        </div>
+        <div id="boss" hidden><b class="disp" id="boss-name">BOSS</b><div class="bar"><i id="boss-hp"></i></div></div>
+        <div class="hud-r">
+          <button class="ico" id="restart" type="button" aria-label="Ricomincia"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 7.7 10h-2.1A6 6 0 1 1 12 6c1.6 0 3 .6 4.1 1.7L13 11h7V4l-2.4 2.4A8 8 0 0 0 12 4z" /></svg></button>
+          <button class="ico" id="pause-btn" type="button" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg></button>
+          <button class="ico" id="mute" type="button" aria-label="Audio"><svg viewBox="0 0 24 24"><path id="mute-path" d="M4 9h4l5-4v14l-5-4H4zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="currentColor" /></svg></button>
+        </div>
+        <div id="hint" class="off">Tocca lo schermo o premi Spazio: abilità</div>
+        <div id="toast"></div>
+      </div>
+    </div>
+
+    <div id="pad" hidden>
+      <button id="abil" type="button" aria-label="Abilità"><img id="abil-img" alt="" /><span id="abil-name">ABILITÀ</span></button>
+      <p id="pad-help">Trascina per tirare,<br />poi tocca per l'abilità</p>
+    </div>
+
+    <div id="title" class="screen" hidden>
+      <div class="top">
+        <h1 class="logo disp"><span class="a">FIONDA</span><span class="b">D'ACCIAIO</span></h1>
+        <p class="sub">MECHA CONTRO KAIJU</p>
+      </div>
+      <div class="bottom">
+        <form id="nick-form" class="nick" autocomplete="off">
+          <input id="nick" maxlength="16" placeholder="il tuo nick (facoltativo)" enterkeyhint="go" spellcheck="false" aria-label="Nick" />
+          <button class="btn hot" id="play" type="submit">GIOCA</button>
+        </form>
+        <p class="small">Il nick compare nella classifica della serie.</p>
+      </div>
+      <div id="title-board" class="panel"><h3>CLASSIFICA</h3><ol class="board" id="board-title"></ol></div>
+      <div class="day">Giorno 23 · Videogiochi della mia infanzia<br />videogiochi.davideghiotto.it</div>
+    </div>
+
+    <div id="levels" class="screen" hidden>
+      <h2>SCEGLI LA MISSIONE</h2>
+      <div class="tabs" id="tabs"></div>
+      <div id="grid"></div>
+      <div id="total">★ 0/60</div>
+      <div class="row"><button class="btn ghost" id="lv-back" type="button">INDIETRO</button></div>
+    </div>
+
+    <div id="card" class="screen" hidden>
+      <div class="kicker">NUOVO MECHA</div>
+      <div class="panel">
+        <img id="card-img" alt="" />
+        <div><div class="nm" id="card-name">Recluta</div><div class="ab" id="card-ab">Abilità</div><p class="ds" id="card-desc"></p></div>
+      </div>
+      <button class="btn hot" id="card-go" type="button">VIA!</button>
+    </div>
+
+    <div id="win" class="screen" hidden>
+      <div class="h2" id="win-title">FORTEZZA CADUTA!</div>
+      <div class="side">
+        <div class="result">
+          <div class="stars" id="win-stars"><i>★</i><i>★</i><i>★</i></div>
+          <div id="win-score">0</div>
+          <div id="win-bonus"></div>
+          <div id="win-rec"></div>
+        </div>
+        <div class="panel" id="win-board-p"><h3>CLASSIFICA · TOTALE</h3><ol class="board" id="board-win"></ol></div>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="win-levels" type="button">MISSIONI</button>
+        <button class="btn alt" id="win-retry" type="button">RIPROVA</button>
+        <button class="btn hot" id="win-next" type="button">AVANTI</button>
+      </div>
+    </div>
+
+    <div id="lose" class="screen" hidden>
+      <div class="h2">I KAIJU RESISTONO</div>
+      <p class="small" id="lose-sub">Finiti i mecha. Cambia angolo, colpisci i pilastri.</p>
+      <div class="row">
+        <button class="btn ghost" id="lose-levels" type="button">MISSIONI</button>
+        <button class="btn hot" id="lose-retry" type="button">RIPROVA</button>
+      </div>
+    </div>
+
+    <div id="pause" class="screen" hidden>
+      <div class="h2">PAUSA</div>
+      <div class="row">
+        <button class="btn ghost" id="p-levels" type="button">MISSIONI</button>
+        <button class="btn alt" id="p-retry" type="button">RICOMINCIA</button>
+        <button class="btn hot" id="p-resume" type="button">CONTINUA</button>
+      </div>
+    </div>
+
+    <div id="rotate" class="screen" hidden>
+      <svg viewBox="0 0 100 100"><rect x="30" y="12" width="40" height="76" rx="7" /><circle cx="50" cy="80" r="3" /></svg>
+      <div class="h2">GIRA IL TELEFONO</div>
+      <p class="small">Si gioca in orizzontale.</p>
+      <button class="btn ghost" id="rotate-skip" type="button">GIOCA LO STESSO</button>
+    </div>
+
+    <div id="loading" class="screen">CARICO I MECHA…</div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
