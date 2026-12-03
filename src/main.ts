@@ -84,8 +84,12 @@ let titleDemo = true;
 
 function computeBounds() {
   let x0 = 99, x1 = 0, y1 = 4;
+  // i pezzi volati lontano non allargano la vista: conta quello che sta vicino ai kaiju
+  let kx = 0;
+  for (const e of sim.ents) if (e.kind === "kaiju") kx = Math.max(kx, e.body.getPosition().x + e.r);
   for (const e of sim.ents) {
     const p = e.body.getPosition();
+    if (kx && e.kind === "block" && p.x > kx + 4) continue;
     x0 = Math.min(x0, p.x - e.w / 2);
     x1 = Math.max(x1, p.x + e.w / 2);
     y1 = Math.max(y1, p.y + e.h / 2);
@@ -355,6 +359,7 @@ function stepSim() {
   }
   if (sim.phase !== lastPhase) {
     if (sim.phase === "aim") {
+      computeBounds();
       hop = 0;
       botAbility = -1;
     }
@@ -663,6 +668,9 @@ Promise.race([loadArt(), new Promise((r) => setTimeout(r, 6000))]).then(() => {
   if (lv >= 1 && lv <= LEVELS.length) startLevel(lv);
   else if (BOT) startLevel(1);
   else {
+    // dietro al titolo la fortezza del primo boss
+    sim = new Sim(LEVELS[9]);
+    computeBounds();
     titleDemo = true;
     show("title");
   }
