@@ -386,7 +386,8 @@ export const LEVELS: LevelDef[] = defs.map((d, i) => {
     blocks: b.blocks,
     kaiju: b.kaiju,
     ground: b.ground,
-    sea: d.sea ?? 60,
+    // la costa finisce poco dopo la fortezza: chi viene sbalzato oltre cade in mare
+    sea: d.sea ?? Math.ceil(Math.max(...b.blocks.map((k) => k.x + k.w / 2), ...b.kaiju.map((k) => k.x + 1), ...b.ground.map((g) => g.x1)) + 6),
     intro: d.intro,
     stars: st ?? [1, 40000, 60000],
   };
