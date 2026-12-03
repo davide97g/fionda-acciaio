@@ -1,6 +1,6 @@
 # Fionda d'Acciaio
 
-Giorno 23 di "Videogiochi della mia infanzia" (dicembre 2026, un gioco al giorno). Genere fionda e fisica: tiri
+Giorno 16 di "Videogiochi della mia infanzia" (dicembre 2026, un gioco al giorno). Genere fionda e fisica: tiri
 mini-mecha da combattimento con una fionda d'acciaio contro le fortezze che i kaiju hanno costruito su una costa in
 tempesta, di notte, tra neon, pioggia e fulmini. Legno, vetro e pietra crollano davvero (fisica a corpi rigidi),
 ogni livello ha i suoi kaiju da abbattere e un numero limitato di mecha; 1-3 stelle in base al punteggio, ogni mecha
@@ -18,7 +18,9 @@ avanzato vale 10.000 punti.
 - **Livelli** (`src/levels.ts`): 2 mondi × 10 (Il Porto, Le Scogliere), il decimo con il boss. Menù missioni con le
   stelle, salvataggio in localStorage (`fionda-acciaio-save`), il mondo 2 si apre finendo l'1-10.
 - **Classifica**: quella condivisa della serie (`src/scores.ts`, GAME = `fionda-acciaio`), punteggio = somma dei
-  record di tutti i livelli; floor = stelle totali, combo = livelli vinti. Nick facoltativo e visibile.
+  record di tutti i livelli; floor = stelle totali, combo = livelli vinti. Nick facoltativo e pubblico; a podio come
+  da spec della serie (`../tools/classifica.md`), chi non ha nick è "Kaiju #TAG". In piccolo sul titolo, intera a
+  fine livello (anche sul telefono in orizzontale).
 
 ## Codice
 
@@ -43,6 +45,8 @@ bun run sim      # il bot gioca tutti i livelli senza grafica (bun run sim -- 9 
 bun run sim -- --stars   # rigenera src/stars.json (soglie) e src/solutions.json (tiri del bot)
 bun tools/stable.ts      # ogni livello sta in piedi da solo
 bun run art      # ritaglia gli sprite da art/raw
+bun run build && bun tools/shots.ts      # screenshot headless in shots/ (classifica finta) [+ itch/screens/01-titolo]
+bun run build && bun tools/botcheck.ts   # il bot del browser vince ogni livello (Chromium headless, ×6)
 ```
 
 Per i test e i video: `?livello=N` (parte dal livello N), `?bot` (gioca da solo con mira calcolata e passa al

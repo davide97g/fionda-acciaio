@@ -1,7 +1,7 @@
 // Classifica online: niente login, solo un nick (anche nessuno).
 // L'id segreto vive in localStorage ("vg-player", condiviso da tutti i giochi della sfida):
 // ai giochi dopo il nick è già pronto, e rinominarsi si porta dietro tutti i punteggi.
-// In classifica compare il nick; chi non l'ha messo è "anonimo #TAG" (mai l'id), e "TU" per chi gioca.
+// In classifica compare il nick; chi non l'ha messo è "Kaiju #TAG" (mai l'id), con la pillola "TU" per chi gioca.
 const GAME = "fionda-acciaio";
 const API =
   location.hostname === "videogiochi.davideghiotto.it"
@@ -22,8 +22,9 @@ export type Board = {
   next: { tag: string; name: string | null; score: number; rank: number } | null;
 };
 
-// Nome mostrato: il nick, altrimenti "anonimo #TAG".
-export const shownName = (r: { tag: string; name: string | null }) => r.name?.trim() || `anonimo #${r.tag}`;
+// Nome mostrato: il nick, altrimenti l'anonimo del gioco ("Kaiju #TAG").
+const ANON = "Kaiju";
+export const shownName = (r: { tag: string; name: string | null }) => r.name?.trim() || `${ANON} #${r.tag}`;
 // Per innerHTML: il nick è testo, mai HTML.
 export const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 

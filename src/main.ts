@@ -163,7 +163,7 @@ function show(s: Screen) {
   if (was !== document.body.classList.contains("playing")) resize();
   if (s === "title") {
     A.music("menu");
-    refreshBoard("board-title", 5);
+    void refreshBoard("board-title", true);
   }
   if (s === "levels") renderLevels();
   checkRotate();
@@ -222,22 +222,34 @@ function renderLevels() {
   $("total").textContent = `★ ${totalStars()}/${LEVELS.length * 3} · Totale ${totalScore().toLocaleString("it-IT")}`;
 }
 
-async function refreshBoard(id: string, limit: number) {
-  const ol = $(id);
-  const b: Board | null = await board(limit);
-  if (!b) {
-    ol.innerHTML = `<li class="empty">classifica non raggiungibile</li>`;
+// Classifica "a podio" (spec della serie): i primi tre sui gradini (2° · 1° · 3°), sotto la lista, poi la tua riga
+// e quanto manca per superare chi ti sta davanti. mini = schermata iniziale: podio piccolo + due righe.
+const fmt = (n: number) => n.toLocaleString("it-IT");
+const TU = `<span class="pill">TU</span>`;
+const who = (r: { tag: string; name: string | null }, me: boolean) => `<b class="nm${r.name?.trim() ? "" : " anon"}"><i>${esc(shownName(r))}</i>${me ? TU : ""}</b>`;
+async function refreshBoard(id: string, mini: boolean) {
+  const el = $(id);
+  const b: Board | null = await board(10);
+  if (!b || !b.rows.length) {
+    el.innerHTML = `<p class="lb-empty">${b ? "Ancora nessuno: il primo sei tu" : "Classifica non raggiungibile"}</p>`;
     return;
   }
-  if (!b.rows.length) {
-    ol.innerHTML = `<li class="empty">ancora nessuno: sii il primo</li>`;
-    return;
-  }
-  ol.innerHTML = b.rows
-    .map((r) => `<li class="${r.me ? "me" : ""}"><span>${r.rank}.</span><em>${r.me ? "TU" : esc(shownName(r))}</em><b>${r.score.toLocaleString("it-IT")}</b></li>`)
+  const pods = b.rows
+    .slice(0, 3)
+    .map((r, i) => `<div class="pod p${i + 1}${r.me ? " me" : ""}">${i === 0 ? `<div class="crown">♛</div>` : ""}<div class="who">${who(r, !!r.me)}</div><div class="pts">${fmt(r.score)}</div><div class="block">${r.rank}</div></div>`)
     .join("");
-  if (b.me && !b.rows.some((r) => r.me) && b.me.rank)
-    ol.innerHTML += `<li class="me"><span>${b.me.rank}.</span><em>TU</em><b>${b.me.score.toLocaleString("it-IT")}</b></li>`;
+  // lista: almeno fino al 6°, di più se c'è altezza
+  const more = mini ? 2 : innerHeight >= 860 ? 7 : innerHeight >= 700 ? 5 : innerHeight >= 520 ? 3 : 2;
+  const rest = b.rows.slice(3, 3 + more);
+  let list = rest.map((r) => `<li class="${r.me ? "me" : ""}"><span>${r.rank}</span>${who(r, !!r.me)}<em>${fmt(r.score)}</em></li>`).join("");
+  const shown = b.rows.slice(0, 3 + more).some((r) => r.me);
+  if (b.me && b.me.rank && !shown) list += `<li class="gap">···</li><li class="me"><span>${b.me.rank}</span>${who(b.me, true)}<em>${fmt(b.me.score)}</em></li>`;
+  let next = "";
+  if (!mini && b.me && b.me.rank) {
+    if (b.me.rank === 1) next = "Sei in testa!";
+    else if (b.next) next = `+${fmt(b.next.score - b.me.score + 1)} punti e superi "${esc(shownName(b.next))}" (${b.next.rank}°)`;
+  }
+  el.innerHTML = `<div class="podium">${pods}</div>${list ? `<ol class="lb-list">${list}</ol>` : ""}${next ? `<p class="lb-next">${next}</p>` : ""}`;
 }
 
 // ---------- fine livello ----------
@@ -278,8 +290,8 @@ function finish(win: boolean) {
       A.star(i);
     }, 500 + i * 380);
   // classifica: la somma dei record di tutti i livelli
-  void submit(totalScore(), totalStars(), Object.keys(save.stars).filter((k) => save.stars[k] > 0).length).then(() => refreshBoard("board-win", 5));
-  refreshBoard("board-win", 5);
+  void submit(totalScore(), totalStars(), Object.keys(save.stars).filter((k) => save.stars[k] > 0).length).then(() => refreshBoard("board-win", false));
+  void refreshBoard("board-win", false);
   if (BOT) setTimeout(() => screen === "win" && levelN < LEVELS.length && startLevel(levelN + 1), 3000);
 }
 

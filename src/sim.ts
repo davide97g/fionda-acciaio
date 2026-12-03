@@ -155,7 +155,7 @@ export class Sim {
 
   addBlock(d: BlockDef, st?: BodyState) {
     const m = MAT[d.m];
-    const b = this.world.createBody({ type: "dynamic", position: Vec2(st?.x ?? d.x, st?.y ?? d.y), angle: st?.a ?? d.a ?? 0, angularDamping: 0.1 });
+    const b = this.world.createBody({ type: "dynamic", position: Vec2(st?.x ?? d.x, st?.y ?? d.y), angle: st?.a ?? d.a ?? 0, angularDamping: d.s === "ball" ? 1.5 : 0.1 });
     const s = d.s ?? "box";
     let e: Ent;
     if (s === "ball") {
@@ -189,7 +189,7 @@ export class Sim {
   addKaiju(d: KaijuDef, st?: BodyState) {
     const boss = d.boss ?? 0;
     const r = boss ? BOSS[boss].r : KAIJU_R[d.size ?? 0];
-    const b = this.world.createBody({ type: "dynamic", position: Vec2(st?.x ?? d.x, st?.y ?? d.y), angle: st?.a ?? 0, angularDamping: 0.6 });
+    const b = this.world.createBody({ type: "dynamic", position: Vec2(st?.x ?? d.x, st?.y ?? d.y), angle: st?.a ?? 0, angularDamping: 2 });
     b.createFixture(Circle(r), { density: boss ? 1.6 : 1, friction: 0.8, restitution: 0.15 });
     const hp = boss ? BOSS[boss].hp : KAIJU_HP[d.size ?? 0] + HELM_HP[d.helm ?? 0];
     const e = this.mk("kaiju", b, hp, "ball", r * 2, r * 2, r);
