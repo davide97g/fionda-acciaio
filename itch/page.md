@@ -1,6 +1,6 @@
 # Fionda d'Acciaio su itch.io
 
-Pagina: https://davide97g.itch.io/fionda-acciaio · build con `../tools/itch-push.sh fionda-acciaio` · copertina `itch/cover.png` (630x500), screenshot `itch/screens/`.
+Pagina: https://davide97g.itch.io/fionda-acciaio (edit id 5510262) · build con `../tools/itch-push.sh fionda-acciaio` · copertina `itch/cover.png` (630x500), screenshot `itch/screens/`.
 Ricetta: `../tools/itch-page-recipe.md` (Genre `Puzzle`, embed 960x540, Mobile friendly, Fullscreen button, orizzontale).
 
 ## Tema
